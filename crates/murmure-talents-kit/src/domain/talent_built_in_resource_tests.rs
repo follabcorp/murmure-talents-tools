@@ -17,8 +17,8 @@ fn an_envelope_holds_a_connector_and_a_manifest_with_code_read_as_embedded() {
     let resource = TalentBuiltInResource::parse(envelope("chrome").to_string().as_bytes())
         .expect("a built-in Talent");
     assert_eq!(
-        (resource.connector.as_str(), resource.manifest.kind),
-        ("chrome", TalentKind::WithCode)
+        (resource.connector.as_deref(), resource.manifest.kind),
+        (Some("chrome"), TalentKind::WithCode)
     );
     let text = String::from_utf8(resource.manifest_json).expect("UTF-8");
     assert!(
@@ -58,8 +58,8 @@ fn an_envelope_with_another_set_of_keys_or_a_bad_connector_or_too_big_is_refused
 #[test]
 fn a_built_in_talent_is_available_when_its_connector_is_defined() {
     let definitions = vec!["chrome".to_owned()];
-    assert!(TalentBuiltInResource::is_available("chrome", &definitions));
-    assert!(!TalentBuiltInResource::is_available("mail", &definitions));
+    assert!(TalentBuiltInResource::is_available(Some("chrome"), &definitions));
+    assert!(!TalentBuiltInResource::is_available(Some("mail"), &definitions));
 }
 
 fn my_mail() -> TalentBuiltInResource {
@@ -73,7 +73,7 @@ fn my_mail() -> TalentBuiltInResource {
 #[test]
 fn my_mail_is_at_1_1_0_and_organizes_mail_after_reading_and_sending_it() {
     let resource = my_mail();
-    assert_eq!(resource.connector, "mail");
+    assert_eq!(resource.connector.as_deref(), Some("mail"));
     assert_eq!(resource.manifest.version.to_string(), "1.1.0");
     let wires: Vec<&str> = resource.manifest.capabilities.iter().map(|capability| capability.wire()).collect();
     assert_eq!(wires, ["read-mail", "send-mail", "organize-mail"]);
@@ -91,7 +91,7 @@ fn built_in(id: &str) -> TalentBuiltInResource {
 fn search_the_web_drives_the_web_search_connector_on_every_platform() {
     use super::{TalentCapability, TalentNeed};
     let resource = built_in("chercher-sur-le-web");
-    assert_eq!(resource.connector, "web-search");
+    assert_eq!(resource.connector.as_deref(), Some("web-search"));
     let manifest = resource.manifest;
     assert_eq!(manifest.kind, TalentKind::WithCode);
     assert_eq!(manifest.capabilities, [TalentCapability::WebSearch]);
@@ -107,7 +107,7 @@ fn search_the_web_drives_the_web_search_connector_on_every_platform() {
 fn read_the_web_drives_the_web_reader_connector_on_every_platform() {
     use super::{TalentCapability, TalentNeed};
     let resource = built_in("lire-le-web");
-    assert_eq!(resource.connector, "web-reader");
+    assert_eq!(resource.connector.as_deref(), Some("web-reader"));
     let manifest = resource.manifest;
     assert_eq!(manifest.kind, TalentKind::WithCode);
     assert_eq!(manifest.capabilities, [TalentCapability::WebSearch]);
@@ -137,7 +137,7 @@ fn web_search_has_three_suppliers_among_the_built_in_talents() {
 fn my_mailbox_drives_the_imap_connector_on_every_platform() {
     use super::{TalentCapability, TalentNeed};
     let resource = built_in("ma-boite-mail");
-    assert_eq!(resource.connector, "imap-1");
+    assert_eq!(resource.connector.as_deref(), Some("imap-1"));
     let manifest = resource.manifest;
     assert_eq!(manifest.kind, TalentKind::WithCode);
     assert_eq!(
@@ -169,7 +169,7 @@ fn the_mail_capabilities_have_three_suppliers_among_the_built_in_talents_and_all
 fn my_contacts_drives_the_contacts_connector_on_macos_and_reads_then_edits_contacts() {
     use super::{TalentCapability, TalentNeed};
     let resource = built_in("mes-contacts");
-    assert_eq!(resource.connector, "contacts");
+    assert_eq!(resource.connector.as_deref(), Some("contacts"));
     let manifest = resource.manifest;
     assert_eq!(manifest.kind, TalentKind::WithCode);
     assert_eq!(manifest.capabilities, [TalentCapability::ReadContacts, TalentCapability::EditContacts]);
@@ -185,7 +185,7 @@ fn my_contacts_drives_the_contacts_connector_on_macos_and_reads_then_edits_conta
 fn online_contacts_drive_the_carddav_connector_on_every_platform_with_the_same_capabilities() {
     use super::{TalentCapability, TalentNeed};
     let resource = built_in("mes-contacts-carddav");
-    assert_eq!(resource.connector, "carddav");
+    assert_eq!(resource.connector.as_deref(), Some("carddav"));
     let manifest = resource.manifest;
     assert_eq!(manifest.kind, TalentKind::WithCode);
     assert_eq!(manifest.capabilities, [TalentCapability::ReadContacts, TalentCapability::EditContacts]);
@@ -212,7 +212,7 @@ fn the_contacts_capabilities_have_two_suppliers_among_the_built_in_talents_and_b
 fn my_online_calendar_drives_the_caldav_connector_on_every_platform_with_the_calendar_capabilities() {
     use super::{TalentCapability, TalentNeed};
     let resource = built_in("mon-agenda-en-ligne");
-    assert_eq!(resource.connector, "caldav");
+    assert_eq!(resource.connector.as_deref(), Some("caldav"));
     let manifest = resource.manifest;
     assert_eq!(manifest.kind, TalentKind::WithCode);
     assert_eq!(manifest.capabilities, [TalentCapability::ReadCalendar, TalentCapability::EditCalendar]);
@@ -241,7 +241,7 @@ fn the_calendar_capabilities_have_three_suppliers_among_the_built_in_talents_and
 fn my_obsidian_vault_drives_the_obsidian_connector_on_macos_and_linux_with_the_notes_capabilities() {
     use super::{TalentCapability, TalentNeed, TalentPlatform};
     let resource = built_in("obsidian");
-    assert_eq!(resource.connector, "obsidian");
+    assert_eq!(resource.connector.as_deref(), Some("obsidian"));
     let manifest = resource.manifest;
     assert_eq!(manifest.kind, TalentKind::WithCode);
     assert_eq!(manifest.capabilities, [TalentCapability::ReadNotes, TalentCapability::EditNotes]);
@@ -271,7 +271,7 @@ fn the_notes_capabilities_have_four_suppliers_among_the_built_in_talents_and_the
 fn my_messages_drives_the_messages_connector_on_macos_reads_conversations_and_sends_messages() {
     use super::{TalentCapability, TalentNeed};
     let resource = built_in("mes-messages");
-    assert_eq!(resource.connector, "messages");
+    assert_eq!(resource.connector.as_deref(), Some("messages"));
     let manifest = resource.manifest;
     assert_eq!(manifest.kind, TalentKind::WithCode);
     assert_eq!(manifest.capabilities, [TalentCapability::ReadMessages, TalentCapability::SendMessages]);
@@ -305,7 +305,7 @@ fn only_the_five_message_talents_declare_the_send_messages_capability() {
 fn telegram_drives_the_telegram_connector_on_macos_and_linux_with_the_messages_capabilities() {
     use super::{TalentCapability, TalentDependencyRule, TalentNeed, TalentPlatform};
     let resource = built_in("telegram");
-    assert_eq!(resource.connector, "telegram");
+    assert_eq!(resource.connector.as_deref(), Some("telegram"));
     let manifest = resource.manifest;
     assert_eq!(manifest.kind, built_in("ma-maison").manifest.kind);
     assert_eq!(manifest.kind, TalentKind::WithCode);
@@ -337,7 +337,7 @@ fn the_task_talents_drive_their_connector_with_the_task_capabilities_on_macos_an
         ("todoist", "Todoist", "Todoist"),
     ] {
         let resource = built_in(id);
-        assert_eq!(resource.connector, id);
+        assert_eq!(resource.connector.as_deref(), Some(id));
         let manifest = resource.manifest;
         assert_eq!(manifest.kind, TalentKind::WithCode, "{id}");
         assert_eq!(manifest.capabilities, [TalentCapability::ReadTasks, TalentCapability::EditTasks], "{id}");
@@ -370,7 +370,7 @@ fn the_task_capabilities_have_three_suppliers_and_are_not_the_reminders_ones() {
 fn my_documents_drive_the_files_connector_on_macos_and_linux_with_the_files_capabilities() {
     use super::{TalentCapability, TalentDependencyRule, TalentNeed, TalentPlatform};
     let resource = built_in("mes-documents");
-    assert_eq!(resource.connector, "files");
+    assert_eq!(resource.connector.as_deref(), Some("files"));
     let manifest = resource.manifest;
     assert_eq!(manifest.kind, TalentKind::WithCode);
     assert_eq!(manifest.capabilities, [TalentCapability::ReadFiles, TalentCapability::EditFiles]);
@@ -395,7 +395,7 @@ fn my_documents_drive_the_files_connector_on_macos_and_linux_with_the_files_capa
 fn my_home_drives_the_home_assistant_connector_on_macos_and_linux_with_the_home_capability() {
     use super::{TalentCapability, TalentDependencyRule, TalentNeed, TalentPlatform};
     let resource = built_in("ma-maison");
-    assert_eq!(resource.connector, "home-assistant");
+    assert_eq!(resource.connector.as_deref(), Some("home-assistant"));
     let manifest = resource.manifest;
     assert_eq!(manifest.kind, TalentKind::WithCode);
     assert_eq!(manifest.capabilities, [TalentCapability::ControlHome]);
@@ -418,7 +418,7 @@ fn my_home_drives_the_home_assistant_connector_on_macos_and_linux_with_the_home_
 fn notion_drives_the_notion_connector_on_macos_and_linux_with_the_notes_capabilities() {
     use super::{TalentCapability, TalentNeed, TalentPlatform};
     let resource = built_in("notion");
-    assert_eq!(resource.connector, "notion");
+    assert_eq!(resource.connector.as_deref(), Some("notion"));
     let manifest = resource.manifest;
     assert_eq!(manifest.kind, TalentKind::WithCode);
     assert_eq!(manifest.capabilities, [TalentCapability::ReadNotes, TalentCapability::EditNotes]);
@@ -437,7 +437,7 @@ fn notion_drives_the_notion_connector_on_macos_and_linux_with_the_notes_capabili
 fn google_drive_drives_the_google_drive_connector_on_macos_and_linux_with_the_files_capabilities() {
     use super::{TalentCapability, TalentNeed, TalentPlatform};
     let resource = built_in("google-drive");
-    assert_eq!(resource.connector, "google-drive");
+    assert_eq!(resource.connector.as_deref(), Some("google-drive"));
     let manifest = resource.manifest;
     assert_eq!(manifest.kind, TalentKind::WithCode);
     assert_eq!(manifest.capabilities, [TalentCapability::ReadFiles, TalentCapability::EditFiles]);
@@ -457,7 +457,7 @@ fn google_drive_drives_the_google_drive_connector_on_macos_and_linux_with_the_fi
 fn microsoft_365_drives_its_connector_on_macos_and_linux_with_the_mail_and_calendar_capabilities() {
     use super::{TalentCapability, TalentNeed, TalentPlatform};
     let resource = built_in("microsoft-365");
-    assert_eq!(resource.connector, "microsoft-365");
+    assert_eq!(resource.connector.as_deref(), Some("microsoft-365"));
     let manifest = resource.manifest;
     assert_eq!(manifest.kind, TalentKind::WithCode);
     assert_eq!(
@@ -478,7 +478,7 @@ fn microsoft_365_drives_its_connector_on_macos_and_linux_with_the_mail_and_calen
 fn things_drives_the_things_connector_on_macos_only_with_the_task_capabilities() {
     use super::{TalentCapability, TalentNeed, TalentPlatform};
     let resource = built_in("things");
-    assert_eq!(resource.connector, "things");
+    assert_eq!(resource.connector.as_deref(), Some("things"));
     let manifest = resource.manifest;
     assert_eq!(manifest.kind, TalentKind::WithCode);
     assert_eq!(manifest.capabilities, [TalentCapability::ReadTasks, TalentCapability::EditTasks]);
@@ -498,7 +498,7 @@ fn slack_discord_and_teams_drive_their_connectors_on_macos_and_linux_with_the_me
     use super::{TalentCapability, TalentNeed, TalentPlatform};
     for (id, name) in [("slack", "Slack"), ("discord", "Discord"), ("teams", "Microsoft Teams")] {
         let resource = built_in(id);
-        assert_eq!(resource.connector, id);
+        assert_eq!(resource.connector.as_deref(), Some(id));
         let manifest = resource.manifest;
         assert_eq!(manifest.id, id);
         assert_eq!(manifest.kind, TalentKind::WithCode, "{id}");
@@ -518,7 +518,7 @@ fn slack_discord_and_teams_drive_their_connectors_on_macos_and_linux_with_the_me
 fn bear_drives_the_bear_connector_on_macos_only_with_the_notes_capabilities() {
     use super::{TalentCapability, TalentNeed, TalentPlatform};
     let resource = built_in("bear");
-    assert_eq!(resource.connector, "bear");
+    assert_eq!(resource.connector.as_deref(), Some("bear"));
     let manifest = resource.manifest;
     assert_eq!(manifest.kind, TalentKind::WithCode);
     assert_eq!(manifest.capabilities, [TalentCapability::ReadNotes, TalentCapability::EditNotes]);
@@ -555,7 +555,7 @@ fn the_hue_and_govee_lights_drive_their_connector_on_macos_and_linux_with_the_ho
         ),
     ] {
         let resource = built_in(id);
-        assert_eq!(resource.connector, connector, "{id}");
+        assert_eq!(resource.connector.as_deref(), Some(connector), "{id}");
         let manifest = resource.manifest;
         assert_eq!(manifest.kind, TalentKind::WithCode, "{id}");
         assert_eq!(manifest.capabilities, [TalentCapability::ControlHome], "{id}");
@@ -603,7 +603,7 @@ fn spotify_and_musique_drive_their_connector_with_the_media_capability_each_on_i
         ),
     ] {
         let resource = built_in(id);
-        assert_eq!(resource.connector, connector, "{id}");
+        assert_eq!(resource.connector.as_deref(), Some(connector), "{id}");
         let manifest = resource.manifest;
         assert_eq!(manifest.kind, TalentKind::WithCode, "{id}");
         assert_eq!(manifest.capabilities, [TalentCapability::ControlMedia], "{id}");
@@ -631,7 +631,7 @@ fn spotify_and_musique_drive_their_connector_with_the_media_capability_each_on_i
 fn my_journeys_drive_the_transit_connector_with_no_capability_on_every_platform() {
     use super::{TalentDependencyRule, TalentNeed};
     let resource = built_in("mes-trajets");
-    assert_eq!(resource.connector, "transit");
+    assert_eq!(resource.connector.as_deref(), Some("transit"));
     let manifest = resource.manifest;
     assert_eq!(manifest.kind, TalentKind::WithCode);
     assert!(manifest.capabilities.is_empty(), "no personal data is read");
@@ -655,7 +655,7 @@ fn my_journeys_drive_the_transit_connector_with_no_capability_on_every_platform(
 fn mes_photos_drives_the_photos_connector_with_the_read_photos_capability_on_macos_only() {
     use super::{TalentCapability, TalentDependencyRule, TalentNeed, TalentPlatform};
     let resource = built_in("mes-photos");
-    assert_eq!(resource.connector, "photos");
+    assert_eq!(resource.connector.as_deref(), Some("photos"));
     let manifest = resource.manifest;
     assert_eq!(manifest.kind, TalentKind::WithCode);
     assert_eq!(manifest.capabilities, [TalentCapability::ReadPhotos]);
@@ -678,7 +678,7 @@ fn mes_photos_drives_the_photos_connector_with_the_read_photos_capability_on_mac
 fn my_budget_drives_the_budget_connector_with_the_read_finances_capability_on_macos_and_linux() {
     use super::{TalentCapability, TalentDependencyRule, TalentNeed, TalentPlatform};
     let resource = built_in("budget");
-    assert_eq!(resource.connector, "budget");
+    assert_eq!(resource.connector.as_deref(), Some("budget"));
     let manifest = resource.manifest;
     let finances = TalentCapability::from_wire("read-finances").expect("read-finances is in the closed vocabulary");
     assert_eq!(manifest.kind, TalentKind::WithCode);
@@ -696,4 +696,55 @@ fn my_budget_drives_the_budget_connector_with_the_read_finances_capability_on_ma
         .collect();
     let suppliers = TalentDependencyRule::suppliers(&manifests);
     assert!(suppliers[&finances].contains(&"budget".to_owned()));
+}
+
+fn browsing_envelope(id: &str) -> serde_json::Value {
+    let mut value = envelope("chrome");
+    value["connector"] = json!(null);
+    value["manifest"]["id"] = json!(id);
+    value
+}
+
+#[test]
+fn only_browse_the_web_may_have_a_null_connector_and_it_is_always_available() {
+    let browsing =
+        TalentBuiltInResource::parse(browsing_envelope("naviguer-sur-le-web").to_string().as_bytes())
+            .expect("a built-in Talent without a Connector");
+    assert_eq!(browsing.connector, None);
+    assert!(TalentBuiltInResource::is_available(None, &[]));
+
+    assert_eq!(
+        TalentBuiltInResource::parse(browsing_envelope("trier-mes-mails").to_string().as_bytes()),
+        Err(TalentManifestError::InvalidField("envelope".into()))
+    );
+    let mut invalid = envelope("Chrome_Mail");
+    invalid["manifest"]["id"] = json!("naviguer-sur-le-web");
+    assert!(TalentBuiltInResource::parse(invalid.to_string().as_bytes()).is_err());
+}
+
+#[test]
+fn browse_the_web_is_at_2_0_0_on_macos_and_linux_without_a_connector() {
+    use super::{TalentCapability, TalentPlatform, SemanticVersion};
+    let resource = built_in("naviguer-sur-le-web");
+    assert_eq!(resource.connector, None);
+    let manifest = resource.manifest;
+    assert_eq!(manifest.version, SemanticVersion::new(2, 0, 0));
+    assert_eq!(
+        manifest.capabilities,
+        [TalentCapability::BrowseWeb, TalentCapability::WebSearch]
+    );
+    assert_eq!(
+        manifest.platforms,
+        Some(vec![TalentPlatform::Macos, TalentPlatform::Linux])
+    );
+    assert_eq!(manifest.localized["fr"].name, "Naviguer sur le web");
+    assert_eq!(manifest.localized["en"].name, "Browse the web");
+    assert_eq!(
+        manifest.localized["fr"].summary,
+        "Navigue sur le web pour toi avec son propre navigateur."
+    );
+    assert_eq!(
+        manifest.localized["en"].summary,
+        "Browses the web for you with its own browser."
+    );
 }

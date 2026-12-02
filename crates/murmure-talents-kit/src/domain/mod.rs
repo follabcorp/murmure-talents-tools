@@ -22,7 +22,7 @@ mod talent_vocabulary;
 
 pub use covered_apps_file::CoveredAppsFile;
 pub use semantic_version::SemanticVersion;
-pub use talent_built_in_resource::{TalentBuiltInResource, BUILT_IN_MANIFESTS};
+pub use talent_built_in_resource::{TalentBuiltInResource, BROWSING_TALENT_ID, BUILT_IN_MANIFESTS};
 pub use talent_bypass_rule::{CoveredApp, TalentBypassRefusal, TalentBypassRule};
 pub use talent_catalog_delegation::{
     TalentCatalogDelegation, TalentCatalogTrust, TalentCatalogTrustError, TalentDelegationError,

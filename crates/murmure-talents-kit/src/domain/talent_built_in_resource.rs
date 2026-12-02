@@ -46,10 +46,13 @@ pub const BUILT_IN_MANIFESTS: [&str; 36] = [
     include_str!("../../resources/built_in/budget.json"),
 ];
 
-/// `{"connector":"<id>","manifest":{…}}`: the manifest with code of a Talent and the Connector it drives.
+/// The only built-in Talent that drives no Connector: it browses with the browser of the Agent.
+pub const BROWSING_TALENT_ID: &str = "naviguer-sur-le-web";
+
+/// `{"connector":"<id>"|null,"manifest":{…}}`: the manifest with code of a Talent and the Connector it drives, if any.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct TalentBuiltInResource {
-    pub connector: String,
+    pub connector: Option<String>,
     pub manifest: TalentManifest,
     /// The manifest with sorted keys, compact, slashes unescaped.
     pub manifest_json: Vec<u8>,
@@ -58,8 +61,8 @@ pub struct TalentBuiltInResource {
 impl TalentBuiltInResource {
     pub const MAXIMUM_BYTES: usize = 20_480;
 
-    /// 20 KiB at most, strict JSON, exactly the keys `connector` (a valid name) and `manifest`, the manifest read as
-    /// an embedded one (`withCode` allowed).
+    /// 20 KiB at most, strict JSON, exactly the keys `connector` (a valid name, or null for the browsing Talent alone)
+    /// and `manifest`, the manifest read as an embedded one (`withCode` allowed).
     pub fn parse(data: &[u8]) -> Result<Self, TalentManifestError> {
         if data.len() > Self::MAXIMUM_BYTES {
             return Err(TalentManifestError::TooLarge);
@@ -70,19 +73,19 @@ impl TalentBuiltInResource {
             .as_object()
             .filter(|object| object.len() == 2)
             .ok_or_else(envelope_error)?;
-        let connector = object
-            .get("connector")
-            .and_then(Value::as_str)
-            .filter(|name| is_valid_identifier(name))
-            .ok_or_else(envelope_error)?;
         let manifest_value = object
             .get("manifest")
             .filter(|manifest| manifest.is_object())
             .ok_or_else(envelope_error)?;
         let manifest_json = serde_json::to_vec(manifest_value).map_err(|_| envelope_error())?;
         let manifest = TalentManifestRule::parse(&manifest_json, TalentSource::Embedded)?;
+        let connector = match object.get("connector") {
+            Some(Value::Null) if manifest.id == BROWSING_TALENT_ID => None,
+            Some(Value::String(name)) if is_valid_identifier(name) => Some(name.clone()),
+            _ => return Err(envelope_error()),
+        };
         Ok(Self {
-            connector: connector.to_owned(),
+            connector,
             manifest,
             manifest_json,
         })
@@ -93,15 +96,17 @@ impl TalentBuiltInResource {
         let mut connectors: Vec<String> = BUILT_IN_MANIFESTS
             .iter()
             .filter_map(|data| Self::parse(data.as_bytes()).ok())
-            .map(|resource| resource.connector)
+            .filter_map(|resource| resource.connector)
             .collect();
         connectors.sort();
         connectors.dedup();
         connectors
     }
 
-    /// A built-in Talent is available when the definition of its Connector exists in the registry, even disabled.
-    pub fn is_available(connector: &str, definitions: &[String]) -> bool {
-        definitions.iter().any(|definition| definition == connector)
+    /// A built-in Talent is available when the definition of its Connector exists in the registry, even disabled; one
+    /// without a Connector always is.
+    pub fn is_available(connector: Option<&str>, definitions: &[String]) -> bool {
+        connector
+            .is_none_or(|connector| definitions.iter().any(|definition| definition == connector))
     }
 }
